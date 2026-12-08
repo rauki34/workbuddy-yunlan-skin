@@ -1,27 +1,33 @@
 ' WorkBuddy launcher with auto skin injection.
-' Point the desktop shortcut at this file. Starts the skin watcher (hidden,
-' detached) first, then WorkBuddy. All paths resolve relative to this script
-' or the current user, so renaming/moving the project folder is safe.
-' The watcher failing must never prevent WorkBuddy from starting.
+' Starts the skin watcher (hidden, detached), then WorkBuddy.
+' All paths are auto-detected: renaming the project folder, upgrading
+' WorkBuddy (new bundled node) or having several node versions installed
+' will not break the shortcut. Watcher failure never blocks the launch.
 Option Explicit
 
-Dim sh, fso, here, node, skin, wb, v, f
+Dim sh, fso, here, node, skin, wb, v, sub1, best
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
-' --- skin script lives next to this launcher ---
+' --- inject.mjs lives next to this launcher ---
 here = fso.GetParentFolderName(WScript.ScriptFullName)
 skin = here & "\inject.mjs"
 
-' --- node: PATH first, then the newest bundled version ---
-node = "node"
+' --- node: newest bundled version, fall back to PATH ---
+node = ""
+best = ""
 v = sh.ExpandEnvironmentStrings("%USERPROFILE%") & "\.workbuddy\binaries\node\versions"
 If fso.FolderExists(v) Then
-  Dim sub1
   For Each sub1 In fso.GetFolder(v).SubFolders
-    If fso.FileExists(sub1.Path & "\node.exe") Then node = sub1.Path & "\node.exe"
+    If fso.FileExists(sub1.Path & "\node.exe") Then
+      If best = "" Or sub1.Name > best Then
+        best = sub1.Name
+        node = sub1.Path & "\node.exe"
+      End If
+    End If
   Next
 End If
+If node = "" Then node = "node"
 
 ' --- WorkBuddy install ---
 wb = "D:\WorkBuddy\WorkBuddy.exe"
